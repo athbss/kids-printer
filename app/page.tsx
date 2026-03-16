@@ -16,6 +16,9 @@ import {
   Clock,
   Search,
   Sparkles,
+  Camera,
+  CameraOff,
+  Video,
 } from "lucide-react";
 
 type GalleryImage = {
@@ -242,8 +245,21 @@ export default function Home() {
     [images, startCountdown, stopCountdown, openBrowserPrint]
   );
 
-  const { isConnected, isSpeaking, connect, disconnect, muteMic, unmuteMic } =
+  const { isConnected, isSpeaking, isCameraOn, connect, disconnect, muteMic, unmuteMic, toggleCamera, getVideoStream } =
     useRealtime(handleFunctionCall);
+
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    if (isConnected && videoRef.current) {
+      const stream = getVideoStream();
+      if (stream) {
+        videoRef.current.srcObject = stream;
+      }
+    } else if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+  }, [isConnected, getVideoStream]);
 
   const muteMicRef = useRef(muteMic);
   const unmuteMicRef = useRef(unmuteMic);
@@ -297,6 +313,25 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-animated flex flex-col items-center px-6 py-10 relative">
+      {/* תצוגת מצלמה */}
+      {isConnected && isCameraOn && (
+        <div className="fixed bottom-6 left-6 z-50 glass-strong rounded-2xl overflow-hidden shadow-lg">
+          <div className="relative">
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              className="w-40 h-30 object-cover rounded-2xl"
+              style={{ transform: "scaleX(-1)" }}
+            />
+            <div className="absolute top-2 right-2 flex items-center gap-1 bg-black/40 text-white text-xs px-2 py-0.5 rounded-full">
+              <Video size={10} />
+              LIVE
+            </div>
+          </div>
+        </div>
+      )}
       {/* כפתור גלריה - קבוע בפינה */}
       <div className="fixed top-6 left-6 z-50">
         <button
@@ -435,13 +470,24 @@ export default function Home() {
           </div>
 
           {isConnected && !isBusy && (
-            <button
-              onClick={disconnect}
-              className="mb-4 px-5 py-2 text-sm text-gray-400 hover:text-red-500 cursor-pointer transition-colors rounded-xl glass-subtle flex items-center gap-2"
-            >
-              <PhoneOff size={16} />
-              סיום שיחה
-            </button>
+            <div className="flex items-center gap-3 mb-4">
+              <button
+                onClick={toggleCamera}
+                className={`px-5 py-2 text-sm cursor-pointer transition-colors rounded-xl glass-subtle flex items-center gap-2 ${
+                  isCameraOn ? "text-purple-600 hover:text-purple-800" : "text-gray-400 hover:text-purple-500"
+                }`}
+              >
+                {isCameraOn ? <Camera size={16} /> : <CameraOff size={16} />}
+                {isCameraOn ? "מצלמה פעילה" : "מצלמה כבויה"}
+              </button>
+              <button
+                onClick={disconnect}
+                className="px-5 py-2 text-sm text-gray-400 hover:text-red-500 cursor-pointer transition-colors rounded-xl glass-subtle flex items-center gap-2"
+              >
+                <PhoneOff size={16} />
+                סיום שיחה
+              </button>
+            </div>
           )}
 
           {/* סטטוס */}
